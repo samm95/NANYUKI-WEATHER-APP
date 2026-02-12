@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nanyuki Weather App</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+body{
+    margin:0;
+    font-family:Segoe UI, Arial;
+    background:linear-gradient(135deg,#4facfe,#00f2fe);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.card{
+    width:90%;
+    max-width:360px;
+    background:rgba(255,255,255,0.25);
+    backdrop-filter:blur(12px);
+    padding:25px;
+    border-radius:20px;
+    text-align:center;
+}
+
+.icon{font-size:60px;}
+.temp{font-size:46px;font-weight:bold;margin:10px 0;}
+.details{font-size:14px;margin-bottom:10px;}
+.day{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;}
+button{
+    margin-top:15px;padding:10px 16px;border:none;border-radius:10px;
+    background:#0078ff;color:white;font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+<h2>📍 Nanyuki Weather</h2>
+
+<div class="icon" id="icon">⛅</div>
+<div class="temp" id="temp">--°C</div>
+<div class="details" id="details">Loading...</div>
+
+<div id="forecast"></div>
+
+<button onclick="loadWeather()">Refresh</button>
+</div>
+
+<script>
+const lat = 0.0167;
+const lon = 37.0667;
+
+function icon(code){
+ if(code===0) return "☀️";
+ if(code<=3) return "⛅";
+ if(code<=67) return "🌧️";
+ if(code<=99) return "⛈️";
+ return "🌍";
+}
+
+function loadWeather(){
+fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,relative_humidity_2m_max&timezone=auto`)
+.then(r=>r.json())
+.then(data=>{
+ const w=data.current_weather;
+ document.getElementById("temp").innerText=w.temperature+"°C";
+ document.getElementById("icon").innerText=icon(w.weathercode);
+
+ const humidity=data.daily.relative_humidity_2m_max[0];
+ document.getElementById("details").innerText=
+ `Wind ${w.windspeed} km/h • Humidity ${humidity}%`;
+
+ let html="";
+ for(let i=1;i<6;i++){
+  html+=`<div class="day">
+          <span>${data.daily.time[i]}</span>
+          <span>${data.daily.temperature_2m_min[i]}° / ${data.daily.temperature_2m_max[i]}°</span>
+         </div>`;
+ }
+ document.getElementById("forecast").innerHTML=html;
+});
+}
+
+loadWeather();
+
+/* register service worker */
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("service-worker.js");
+}
+</script>
+
+</body>
+</html>
